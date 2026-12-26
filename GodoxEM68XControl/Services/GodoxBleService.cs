@@ -669,7 +669,10 @@ public sealed class GodoxBleService : IDisposable
         StopScan();
         try
         {
-            DisconnectInternalAsync().GetAwaiter().GetResult();
+            // Called from the UI thread on window close: run the disconnect on the thread pool so its
+            // awaits never need the blocked UI thread (deadlock left a hidden zombie process holding
+            // the single-instance lock), and cap the wait in case the Bluetooth stack does not answer.
+            Task.Run(DisconnectInternalAsync).Wait(TimeSpan.FromSeconds(3));
         }
         catch { }
     }
